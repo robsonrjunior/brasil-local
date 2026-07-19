@@ -1,78 +1,98 @@
 # brasil-local
 
-This project uses Quarkus, the Supersonic Subatomic Java Framework.
+Mirror local de dados geográficos brasileiros (estados e municípios) obtidos da [BrasilAPI](https://brasilapi.com.br), servidos via API REST.
 
-If you want to learn more about Quarkus, please visit its website: <https://quarkus.io/>.
+## Stack
 
-## Running the application in dev mode
+- Java 25
+- [Quarkus](https://quarkus.io/) 3.37
+- Hibernate ORM com Panache
+- SQLite
+- Maven
 
-You can run your application in dev mode that enables live coding using:
+## Pré-requisitos
 
-```shell script
+- Java 25+
+
+## Executar
+
+```bash
 ./mvnw quarkus:dev
 ```
 
-> **_NOTE:_**  Quarkus now ships with a Dev UI, which is available in dev mode only at <http://localhost:8080/q/dev/>.
+A aplicação sobe em `http://localhost:8080`. O Dev UI do Quarkus fica em `http://localhost:8080/q/dev/`.
 
-## Packaging and running the application
+## Popular o banco de dados
 
-The application can be packaged using:
+O banco começa vazio. Para importar todos os estados e municípios da BrasilAPI:
 
-```shell script
+```bash
+curl -X POST http://localhost:8080/api/importacao
+```
+
+A importação é síncrona e retorna um relatório por UF:
+
+```json
+[
+  { "uf": "SP", "estadoImportado": true, "cidadesImportadas": true, "totalCidades": 645, "erro": null },
+  { "uf": "RJ", "estadoImportado": true, "cidadesImportadas": true, "totalCidades": 92, "erro": null }
+]
+```
+
+Os dados persistem entre reinicializações (banco SQLite local `brasil-local.db`).
+
+## Endpoints da API
+
+### Estados
+
+| Método | URL | Descrição |
+|--------|-----|-----------|
+| `GET` | `/api/estados` | Lista todos os estados |
+| `GET` | `/api/estados?codigoIbge=35` | Busca estado pelo código IBGE |
+| `GET` | `/api/estados?uf=SP` | Busca estado pela sigla (case-insensitive) |
+
+**Resposta:**
+```json
+{ "codigoIbge": 35, "nome": "São Paulo", "sigla": "SP" }
+```
+
+### Cidades
+
+| Método | URL | Descrição |
+|--------|-----|-----------|
+| `GET` | `/api/cidades` | Lista paginada (page, size, sort=nome|codigoIbge) |
+| `GET` | `/api/cidades/{codigoIbge}` | Busca cidade pelo código IBGE |
+| `GET` | `/api/cidades/estado/{uf}` | Lista todas as cidades de um estado |
+
+**Resposta:**
+```json
+{
+  "codigoIbge": 3550308,
+  "nome": "São Paulo",
+  "estado": { "codigoIbge": 35, "nome": "São Paulo", "sigla": "SP" }
+}
+```
+
+### Importação
+
+| Método | URL | Descrição |
+|--------|-----|-----------|
+| `POST` | `/api/importacao` | Importa estados e municípios da BrasilAPI |
+
+## Build
+
+```bash
 ./mvnw package
 ```
 
-It produces the `quarkus-run.jar` file in the `target/quarkus-app/` directory.
-Be aware that it’s not an _über-jar_ as the dependencies are copied into the `target/quarkus-app/lib/` directory.
+Para gerar executável nativo:
 
-The application is now runnable using `java -jar target/quarkus-app/quarkus-run.jar`.
-
-If you want to build an _über-jar_, execute the following command:
-
-```shell script
-./mvnw package -Dquarkus.package.jar.type=uber-jar
-```
-
-The application, packaged as an _über-jar_, is now runnable using `java -jar target/*-runner.jar`.
-
-## Creating a native executable
-
-You can create a native executable using:
-
-```shell script
+```bash
 ./mvnw package -Dnative
 ```
 
-Or, if you don't have GraalVM installed, you can run the native executable build in a container using:
+## Testes
 
-```shell script
-./mvnw package -Dnative -Dquarkus.native.container-build=true
+```bash
+./mvnw test
 ```
-
-You can then execute your native executable with: `./target/brasil-local-1.0.0-SNAPSHOT-runner`
-
-If you want to learn more about building native executables, please consult <https://quarkus.io/guides/maven-tooling>.
-
-## Related Guides
-
-- REST ([guide](https://quarkus.io/guides/rest)): Build RESTful web services and APIs using Jakarta REST (formerly JAX-RS)
-- REST Jackson ([guide](https://quarkus.io/guides/rest#json-serialisation)): Jackson serialization support for Quarkus REST. This extension is not compatible with the quarkus-resteasy extension, or any of the extensions that depend on it
-- Hibernate ORM with Panache ([guide](https://quarkus.io/guides/hibernate-orm-panache)): Simplified JPA/Hibernate data access layer with active record and repository patterns
-
-## Provided Code
-
-### Hibernate ORM
-
-Create your first JPA entity
-
-[Related guide section...](https://quarkus.io/guides/hibernate-orm)
-
-
-[Related Hibernate with Panache section...](https://quarkus.io/guides/hibernate-orm-panache)
-
-
-### REST
-
-Easily start your REST Web Services
-
-[Related guide section...](https://quarkus.io/guides/getting-started-reactive#reactive-jax-rs-resources)
